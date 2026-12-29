@@ -1,0 +1,21 @@
+# This repository holds code and the reference exchange schedule only.
+*.json
+!extension/manifest.json
+*.csv
+!community/sessions.csv
+*.zip
+*.log
+*.crdownload
+*.sqlite*
+*.db
+*.env*
+*.png
+*.jpg
+*.webp
+*.har
+__pycache__/
+node_modules/
+build/
+dist/
+backups/
+.DS_Store

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FYERS Drawings to OpenAlgo</title>
+<link rel="stylesheet" href="run.css"></head><body>
+<main>
+<header>FYERS &nbsp; / &nbsp; OPENALGO <span>LOCAL TRANSFER</span></header>
+<h1 id="stage">Preparing migration</h1>
+<p id="detail" role="status">Checking the two chart applications</p>
+<progress id="progress" aria-label="Chart captures"></progress>
+<div id="counts"></div>
+<div id="files"><button id="verify" hidden>Verify saved workspace</button></div>
+<button id="stop" hidden>Stop after this capture</button>
+<details id="history"><summary>Run history</summary><pre id="log"></pre></details>
+<section id="instructions" hidden><h2>Start a migration</h2>
+<a href="options.html" target="_blank" rel="noopener">Check setup &amp; choose watchlists</a>
+<p>After saving settings, open <a class="inline" href="https://fyers.in/web/home" target="_blank" rel="noopener noreferrer">FYERS Web Home</a> in dark mode. Open <strong>Settings → Charts</strong> and click the pinned extension. A retry checks existing workspaces before creating missing ones.</p>
+<p>Verify saved workspace reads the saved OpenAlgo export and compares it with the last capture. It skips FYERS and never imports another workspace.</p>
+
+<p>Leave the chart tab active during capture. The transfer replaces the clipboard and temporarily disables Chart Autosave across FYERS tabs.</p>
+
+<p>The extension stores the latest private backup in this browser. Keep an offline copy and never post it to GitHub.</p></section>
+</main>
+<script src="core.js"></script><script src="settings.js"></script><script src="fyers.js"></script>
+<script src="openalgo.js"></script><script src="pipeline.js"></script><script src="lists.js"></script><script src="migration.js"></script><script src="run.js"></script>
+</body></html>
