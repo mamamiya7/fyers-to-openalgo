@@ -9,7 +9,7 @@ const {completeDownload}=require('./extension/pipeline')
 
 // Run the actual toolbar listener, progress page and generated browser core.
 // The browser, on-screen FYERS responses and OpenAlgo file controls are simulated.
-async function simulate({lostFocus=false,full=false,unsupported=false,size=19,empty=false,changed=false,blocked=false,wrongTime=false,trader=false,sidebars}={}){
+async function simulate({lostFocus=false,full=false,standard=false,unsupported=false,size=19,empty=false,changed=false,blocked=false,wrongTime=false,trader=false,sidebars}={}){
   const list='Quality & Growth',symbols=Array.from({length:size},(_,i)=>'NSE:TEST'+i+'-EQ')
   const layouts=['Swing','Monthly'].map(name=>({name,label:name+' NSE:TEST0-EQ, 5m'}))
   const files=[],events=[],catalog=new Map(),local={preferences:{legacy:!full,all:full}},session={},tabs=new Map(),elements={}
@@ -48,7 +48,11 @@ async function simulate({lostFocus=false,full=false,unsupported=false,size=19,em
     getBackup:async data=>{if(data)latest=structuredClone(data);return latest},
     inspectSetting:async()=>autosave,setAutosave:async(_,value)=>{autosave=value},
     fyersCommand(){},openAlgoCommand(){},nativeLists(){}})
-  chrome.scripting={executeScript:async({args:[j],target})=>{
+  chrome.scripting={executeScript:async({args:[j]=[],target,files:injected,world})=>{
+    if(injected){
+      assert.equal(world,'ISOLATED')
+      return []
+    }
     const ok=result=>[{result:structuredClone(result)}]
     if(j.kind==='layoutCatalog')return ok({layouts})
     if(j.kind==='inventory')return ok({initialList:list,lists:[
@@ -79,7 +83,20 @@ async function simulate({lostFocus=false,full=false,unsupported=false,size=19,em
       const data=JSON.stringify({sources:[{source,type:'drawing'}]}).replaceAll('"','&quot;')
       return ok({count:1,html:'<span data-tradingview-clip="'+data+'"></span>'})
     }
-    if(j.action==='ready')return ok({instrumentDrawings:!unsupported,names:[...catalog.keys()],clicks:1})
+    const entries=[...catalog.values()].map(w=>[w.id,w.name])
+    if(j.action==='ready')return ok({instrumentDrawings:!unsupported&&!standard,names:[...catalog.keys()],entries:unsupported?undefined:entries,clicks:1})
+    if(j.kind==='check')return ok({entries,owner:'test',revision:entries.length})
+    if(j.kind==='confirm')return ok({ready:true})
+    if(j.kind==='append'){
+      assert.equal(world,'ISOLATED')
+      assert.equal(autosave,true)
+      assert.equal(files.length,1)
+      assert.ok(events.includes('apply'))
+      assert.equal(j.revision,entries.length)
+      events.push('append')
+      catalog.set(j.workspace.name,structuredClone(j.workspace))
+      return ok({saved:j.workspace,revision:entries.length+1})
+    }
     if(j.action==='transfer'){
       if(!autosave||latest?.raw?.captures?.length!==(full?3:3*size))throw Error('Premature submission')
       events.push('submit')
@@ -95,7 +112,7 @@ async function simulate({lostFocus=false,full=false,unsupported=false,size=19,em
     throw Error('Unexpected job')
   }}
   const runner=src('run.js')
-  await vm.runInContext([browserCore(),src('pipeline.js'),src('migration.js'),runner.slice(0,runner.indexOf('main().catch(')),
+  await vm.runInContext([browserCore(),src('pipeline.js'),src('standard.js'),src('migration.js'),runner.slice(0,runner.indexOf('main().catch(')),
     'storeBackup=getBackup;main()'].join('\n;\n'),env)
   return {files,events,latest,exportAttempts,autosave,session,status:el('detail').textContent}
 }
@@ -204,4 +221,18 @@ test('one missed clipboard focus recovers automatically before another capture',
   assert.equal(r.events.filter(e=>e==='refocus').length,1)
   assert.equal(r.files[1].verification.count,3)
   assert.equal(r.events.filter(e=>e==='submit').length,2)
+})
+
+test('one click on stock OpenAlgo saves native charts, reopens, verifies and downloads twice',async()=>{
+  const r=await simulate({full:true,standard:true,size:3})
+  assert.equal(r.events.at(-1),'OK',r.status)
+  assert.equal(r.events.filter(e=>e==='append').length,2)
+  assert.ok(!r.events.includes('submit'))
+  assert.equal(r.files.length,2)
+  assert.equal(r.files[0].raw.standard,true)
+  assert.equal(r.files[1].verification.count,3)
+  assert.equal(r.files[1].saved[0].panes[0].settings.instrumentDrawingsV1,undefined)
+  const bad=await simulate({full:true,standard:true,size:3,wrongTime:true})
+  assert.equal(bad.events.at(-1),'ERR')
+  assert.equal(bad.files.length,1)
 })

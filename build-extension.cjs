@@ -3,7 +3,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const assert=require('node:assert/strict')
 const {sessionResolver}=require('./convert')
-const assets=['manifest.json','worker.js','settings.js','run.html','run.css','run.js','pipeline.js','migration.js','lists.js','fyers.js','openalgo.js','options.html','options.js']
+const assets=['standard.js','oa-charts.js','oa-workspace.js','oa-license.txt','oa-notice.txt','manifest.json','worker.js','settings.js','run.html','run.css','run.js','pipeline.js','migration.js','lists.js','fyers.js','openalgo.js','options.html','options.js']
 
 function browserCore() {
   const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8').replace(/\r\n/g,'\n')

@@ -51,12 +51,12 @@ calendar = support / "sessions.csv"
 source = {}
 for name in (
     "batch.js", "drawings.js", "convert.js", "transfer.cjs", "build-extension.cjs",
-    "setup.test.cjs", "extension.test.cjs", "fyers.test.cjs", "one-click.test.cjs", "workspaces.test.cjs",
+    "standard.test.cjs", "setup.test.cjs", "extension.test.cjs", "fyers.test.cjs", "one-click.test.cjs", "workspaces.test.cjs",
     "migration.test.cjs", "native-lists.test.cjs", "community/openalgo.patch", "community/setup-openalgo.cjs", "community/release.py", "community/sessions.csv", "community/check.yml", "community/ignore",
 ):
     source[name] = (root / name).read_bytes()
 for name in assets:
-    if not re.fullmatch(r"[a-z-]+\.(?:json|css|js|html)", name):
+    if not re.fullmatch(r"[a-z-]+\.(?:json|css|js|html|txt)", name):
         raise ValueError("Unexpected extension filename")
     source["extension/" + name] = (root / "extension" / name).read_bytes()
 source["README.md"] = (root / "README.md").read_bytes().split(b"## Batch backup of a watchlist")[0].rstrip()+b"\n"
@@ -70,8 +70,6 @@ with tempfile.TemporaryDirectory(prefix="watchlist-build-", dir=output) as tmp:
     subprocess.run(["node", "build-extension.cjs", str(calendar), tmp], cwd=root,
                    check=True, stdout=subprocess.DEVNULL)
     extension = {name: (Path(tmp)/name).read_bytes() for name in [*assets, "core.js", "sessions.csv"]}
-    extension["community/openalgo.patch"] = source["community/openalgo.patch"]
-    extension["community/setup-openalgo.cjs"] = source["community/setup-openalgo.cjs"]
     extension["License.md"] = source["License.md"]
     extension["README.md"] = source["README.md"]
     emit("source", source)

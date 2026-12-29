@@ -2,9 +2,9 @@
 
 Move selected watchlists, saved chart layouts and drawings from FYERS Web into local OpenAlgo. Chrome checks the saved result and downloads two private JSON files. No API key or manual copy and paste.
 
-**[Download the Chrome ZIP](https://github.com/mamamiya7/fyers-to-openalgo/releases/download/v0.6.0/FYERS-Drawings-OpenAlgo-0.6.0-chrome.zip)** · [OpenAlgo setup](#openalgo-setup) · [Troubleshooting](#troubleshooting)
+**[Download the Chrome ZIP](https://github.com/mamamiya7/fyers-to-openalgo/releases/download/v0.7.0/FYERS-Drawings-OpenAlgo-0.7.0-chrome.zip)** · [OpenAlgo setup](#openalgo-setup) · [Troubleshooting](#troubleshooting)
 
-Independent community preview for desktop Chrome. This project is unaffiliated with FYERS and OpenAlgo. **Standard OpenAlgo needs the companion frontend update.** You need access to a local installation at `http://127.0.0.1:5000/trading`. If someone else manages your installation, send them the [setup section](#openalgo-setup) first.
+**Works with standard local OpenAlgo.** Install the extension, choose your lists once, then launch with one click from FYERS Settings → Charts. Independent community preview for desktop Chrome. Unaffiliated with FYERS and OpenAlgo.
 
 ## First run
 
@@ -20,33 +20,28 @@ Independent community preview for desktop Chrome. This project is unaffiliated w
 
 The extension reads each chosen watchlist once and opens each saved layout to capture the displayed charts. It checks destination capacity and conflicts, confirms the source download, creates missing lists and workspaces, then opens a fresh Trading tab and compares the saved data with the conversion. The final download contains the verification results. **OK** on a full run means both downloads and verification succeeded.
 
-The saved-chart workflow has completed a live migration with checkpoint recovery on one account. The new setup screen has automated tests. A clean start on another account remains untested. Saved data checks cannot guarantee identical appearance or available price history. Try this on a test installation first. Keep your original charts.
+The saved-chart workflow has completed a live migration with checkpoint recovery on one account. The new standard workflow has automated tests, an offline replay and a synthetic Chrome storage check. A full live run on an unmodified installation remains untested. Saved data checks cannot guarantee identical appearance or available price history. Try this on a test installation first. Keep your original charts.
 
 ## OpenAlgo setup
 
-If the setup check reports a compatible frontend, skip this section. For a standard installation, a maintainer needs to rebuild the frontend once. The extension cannot install server changes. The included patch was tested against [OpenAlgo d043002](https://github.com/marketcalls/openalgo/commit/d043002c976089f16d903448eb170219d27e2c14). Other revisions may differ.
+**No patch, command line or rebuild is required for saved charts.** Use a recent local OpenAlgo installation with Trading → Workspaces, workspace JSON import/export and native watchlists. The reference version is [OpenAlgo d043002](https://github.com/marketcalls/openalgo/commit/d043002c976089f16d903448eb170219d27e2c14). The setup check validates the signed-in workspace list before migration.
 
-Use a clean, trusted Git checkout of OpenAlgo for this build, separate from your running installation. Use Git, npm and the Node.js version required by its `frontend/package.json`. Extract the release folder **beside** that checkout. Run the following from the OpenAlgo repository root.
+Sign in at [127.0.0.1:5000/trading](http://127.0.0.1:5000/trading) in the Chrome profile you plan to keep using. Workspaces are local to that profile and site. Stay signed in to the same account throughout. Refresh older Trading tabs after a successful migration. You can open your layouts from **Workspaces** even with the extension disabled.
 
-```sh
-node ../FYERS-Drawings-OpenAlgo-0.6.0-chrome/community/setup-openalgo.cjs
-```
+### When a contract has expired
 
-This checks compatibility without applying changes. Review [the patch](community/openalgo.patch). If the check passes, install the frontend dependencies if needed and run the build.
+Standard OpenAlgo may refuse to open an entire layout if one instrument or its price history is unavailable. We preserve the original grids, symbols and drawings. For mixed layouts, the default **Available** option also creates a separate workspace containing just the matched panes in one row. These extra views are independent copies and count toward the workspace limit. They do not change drawing totals or trigger additional scans. Turn this option off for exactly one workspace per layout. A symbol match cannot guarantee usable price history. If no symbols match, the original is saved for export only.
 
-```sh
-npm ci --prefix frontend
-node ../FYERS-Drawings-OpenAlgo-0.6.0-chrome/community/setup-openalgo.cjs --build
-```
+### Scope
 
-The helper applies the patch, runs three targeted test suites and rebuilds `frontend/dist`. A failed build can leave the patch in the checkout. Inspect `git diff` before continuing. Deploy the tested frontend using your normal OpenAlgo procedure, refresh Trading and check setup again. The helper never starts or restarts OpenAlgo. Keep a compatible build when upgrading, as resaving a migrated workspace in an older frontend can lose drawings.
+Standard mode transfers watchlists and the charts saved in each layout. Symbols you might have viewed in the past on the same pane are outside this scope. The experimental expanded scan depends on an extended frontend and stays off. Existing extended installations are detected automatically. Standard users can ignore the developer patch in the source repository.
 
 ## Troubleshooting
 
 | What you see | Next step |
 | --- | --- |
 | No watchlists found | Show the sidebar and close menus in Trader. Retry or enter exact names in Options. |
-| Missing workspace support | Check that Trading serves the rebuilt frontend. Reload the Trading page. |
+| Missing workspace support | Check that Trading has a Workspaces button and sign in again. Use the supported local address. |
 | Wrong launch page | Click the extension on FYERS Web Home with Settings → Charts open. A click on OpenAlgo Trading only verifies. Other pages show history. |
 | List or workspace conflict | Compare the existing data with your source. The utility refuses conflicting names. A retry checks existing saves before creating missing ones. |
 | Import interrupted | Keep the same account and source. Check Chart Autosave. Relaunch from Charts. See [continuation rules](#continuing-a-saved-chart-import). |
@@ -86,7 +81,7 @@ selecting any watchlist instruments. `extension/fyers.js` rechecks only
 the layout catalog at the end. The destination check compares the saved
 lists with the initial snapshot. Avoid editing the source during a run.
 
-The optional `expanded` mode also steps through each distinct watchlist
+The optional extended-frontend `expanded` mode also steps through each distinct watchlist
 instrument per pane to find drawings that are hidden on other symbols.
 It rechecks the source lists at the end. Earlier backups without the
 scope field retain this interpretation. Resume never mixes the two modes.
@@ -114,17 +109,17 @@ scope field retain this interpretation. Resume never mixes the two modes.
   themes, groups, alerts, linked editing and exact pixel styling do not transfer.
 - The utility uses known exchange mappings and exact broker ticker matches
   in local OpenAlgo search. Check Options for explicit overrides. It never
-  invents a derivative expiry. In personal mode, the companion frontend can retain
+  invents a derivative expiry. Standard mode keeps the original unresolved layout contracts for export. A missing watchlist instrument still blocks the transfer. On extended builds in personal mode, the companion frontend can retain
   original unavailable tickers as inactive panes. See below for details.
-  Older builds defer such layouts to the backup, with the original pane
+  Older extended builds defer such layouts to the backup, with the original pane
   captures only and no watchlist scan in deferred layouts. The indices
   are in `raw.deferred`. **PART** means partial migration. A missing
-  watchlist instrument blocks the import. In all-list mode any unresolved
+  watchlist instrument blocks the import. On extended builds in all-list mode any unresolved
   contract blocks creation. Even an exact mapping requires
   OpenAlgo history when a displayed chart opens. Limits include 16 panes,
   5 MiB per workspace, 100 saved workspaces and native library constraints.
 
-## Unavailable contracts in saved layouts
+## Extended frontend only · inactive contracts
 
 A missing contract in the current OpenAlgo symbol master must never change
 the layout's meaning. On a frontend advertising `data-unavailable-panes`,
@@ -208,7 +203,15 @@ A single brush point becomes a zero-length stroke at the original coordinates.
 Other tools or ambiguous coordinates stop conversion before import. Alerts,
 studies, groups and every formatting detail are outside scope.
 
+## Standard workspace storage
+
+`extension/standard.js` uses the same Apache-2.0 OpenAlgo Charts 2.7.5 workspace library as the reference installation. The distributed files are the package's standalone base and workspace scripts, renamed `oa-charts.js` and `oa-workspace.js`. See `extension/oa-license.txt` and `extension/oa-notice.txt`. No code is downloaded at runtime.
+
+The standard Import button also tries to load price history, which can prevent older layouts from being stored. The extension uses the library's create-only document import and checks the current account, revision and existing records before each append. It leaves the active workspace unchanged. `extension/run.js` reopens Trading and verifies using the regular Export JSON control. `extension/migration.js` keeps original layouts separate from optional views and omits extended pane settings. Existing data conflicts stop the run.
+
 ## Privacy and permissions
+
+For standard mode the isolated adapter checks the current user via the local OpenAlgo session-status endpoint. The response can contain an API key. The adapter uses only sign-in status and account identity, never sends the response to the extension page and never saves the key. An account comparison value lasts only for the current run. No account name is added to backups by this check.
 
 The extension reads the selection through the browser clipboard. Clipboard
 history may retain copies. The temporary active-tab grant allows a screenshot
@@ -236,7 +239,7 @@ python community/release.py dist
 ```
 
 The source package contains the companion patch and simulated browser tests.
-Apply the patch in a compatible OpenAlgo development checkout and run its
+Only contributors testing expanded scans need the optional patch. In a compatible OpenAlgo development checkout run its
 terminal drawing, workspace state and menu tests before deployment. Test
 the whole workflow with non-production data before community distribution.
 
@@ -249,7 +252,7 @@ instrument identity so crossing watchlist membership cannot combine drawings.
 and CSRF protection. `extension/openalgo.js` imports through the workspace file
 control and reads the exported JSON. `extension/run.js` owns backup and status.
 
-The OpenAlgo change in `community/openalgo.patch` uses an opt-in serialized
+The optional OpenAlgo change in `community/openalgo.patch` uses an opt-in serialized
 `instrumentDrawingsV1` pane setting so the version 1 parser preserves inactive
 sets. `frontend/src/lib/trading/workspaceState.ts` validates each set and
 hydrates a detached per-pane store. `frontend/src/lib/trading/terminal.ts`

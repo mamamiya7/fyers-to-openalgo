@@ -31,7 +31,7 @@ async function setup(compatible=true){
       return [{result:target.tabId===4?{instrumentDrawings:compatible,unavailablePanes:true}:
         {items:[{name:'Empty',count:0},{name:'Wide',count:251},{name:'- Market',count:1}]}}]
     }}}
-  await vm.runInNewContext(src('options.js'),{chrome,document:{getElementById:id=>nodes[id],createElement:make,createTextNode:s=>s},
+  await vm.runInNewContext(src('standard.js')+'\n;'+src('options.js'),{chrome,crypto,document:{getElementById:id=>nodes[id],createElement:make,createTextNode:s=>s},
     fetch:async()=>({text:async()=>'date,open,close\n2026-01-01,09:15,15:30'}),fyersCommand(){},openAlgoCommand(){}})
   const save=()=>nodes.preferences.onsubmit({preventDefault(){}})
   return {nodes,calls,local,save}
@@ -54,10 +54,10 @@ test('check only reads names and compatibility, saves an explicit subset includi
   assert.deepEqual([...local.preferences.names],['Empty'])
   assert.ok(!local.preferences.all&&!local.preferences.expanded)
 })
-test('incompatible OpenAlgo prompts for update and manual limits stay enforced',async()=>{
+test('incompatible OpenAlgo prevents a false readiness claim and manual limits stay enforced',async()=>{
   const {nodes:n,local,save}=await setup(false)
   await n.check.onclick()
-  assert.match(n.destination.textContent,/frontend update/)
+  assert.match(n.destination.textContent,/saved Workspaces/)
   n.names.value='Wide'
   await save()
   assert.match(n.status.textContent,/250/)

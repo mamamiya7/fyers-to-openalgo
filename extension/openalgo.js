@@ -42,6 +42,7 @@ async function openAlgoCommand({action,workspace}) {
           if(options.length>1)throw Error('Duplicate workspace names')
           if(Date.now()-since>=900){
             if(mode==='ready'||mode==='transfer')return {file,options,clicks,unavailablePanes:box.getAttribute('data-unavailable-panes')==='1',instrumentDrawings:box.getAttribute('data-instrument-drawings')==='1',
+              entries:[...select.options].filter(e=>e.value).map(e=>[e.value,e.textContent]),
               names:[...select.options].filter(e=>e.value).map(e=>e.textContent)}
             if(options.length){
               const choice=options[0]
@@ -72,8 +73,8 @@ async function openAlgoCommand({action,workspace}) {
     return {pair:matches.length===1?[matches[0].exchange,matches[0].symbol]:null}
   }
   if(action==='ready'){
-    const {clicks,names,instrumentDrawings,unavailablePanes}=await menu('ready')
-    return {ready:true,clicks,names,instrumentDrawings,unavailablePanes}
+    const {clicks,names,entries,instrumentDrawings,unavailablePanes}=await menu('ready')
+    return {ready:true,clicks,names,entries,instrumentDrawings,unavailablePanes}
   }
   if(action==='export'){
     if(!workspace?.name)throw Error('Saved workspace name required')

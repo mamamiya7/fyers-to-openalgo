@@ -200,6 +200,7 @@ async function main(){
       throw Error('FYERS was not visible for ten minutes. Scan stopped with checkpoint.')
     }
   }
+  let standardState
   let backup,oa,importStarted=false,preferences={},csv,submitted=0
   const trading='http://127.0.0.1:5000/trading'
   async function selectedList(){
@@ -229,6 +230,12 @@ async function main(){
       await chrome.tabs.remove(prior).catch(()=>{})
     })
   }
+  async function checkStandard(ready){
+    const state=await standardRequest(oa,{kind:'check',nonce:id,entries:ready.entries,owner:standardState?.owner})
+    if(standardState&&core.stable(standardState.entries)!==core.stable(state.entries))
+      throw Error('Saved workspaces changed during migration. Check OpenAlgo.')
+    standardState=state
+  }
   const api={
     async prepare(){
       const list=migration?(preferences.names?.length?preferences.names.length+' lists and all layouts':preferences.personal?'Personal watchlists and all layouts':'All watchlists and layouts'):await selectedList()
@@ -245,9 +252,13 @@ async function main(){
       oa=await newPage(trading,a.windowId)
       log('Waiting for the OpenAlgo workspace grid')
       const ready=await invoke(oa,openAlgoCommand,{action:'ready'})
-      if(migration&&!ready.instrumentDrawings)
-        throw Error('OpenAlgo needs the per-instrument workspace update. No FYERS scan started.')
-      api.unavailablePanes=ready.unavailablePanes
+      api.standard=migration&&!ready.instrumentDrawings
+      if(api.standard){
+        if(preferences.expanded)throw Error('Standard OpenAlgo supports saved charts. Turn off Expanded scan in Options.')
+        await checkStandard(ready)
+        log('Standard OpenAlgo · importing saved layouts without opening charts')
+      }
+      api.unavailablePanes=api.standard||ready.unavailablePanes
       log('Workspace controls ready after '+ready.clicks+' menu openings')
       if(original) {
         a.restore=true
@@ -277,10 +288,12 @@ async function main(){
       oa=await newPage(trading,a.windowId)
       if(old)await chrome.tabs.remove(old).catch(()=>{})
       const ready=await invoke(oa,openAlgoCommand,{action:'ready'})
-      if(!ready.instrumentDrawings)throw Error('OpenAlgo workspace support changed')
+      if(standardState)await checkStandard(ready)
+      else if(!ready.instrumentDrawings&&!backup?.raw?.standard)throw Error('OpenAlgo workspace support changed')
     },
     async lists(kind,lists){
       if(stopped)throw Error('Stopped by user')
+      if(standardState)await standardRequest(oa,{kind:'confirm',nonce:id,...standardState})
       if(kind==='apply'){
         if(!preDownloaded)throw Error('Waiting for confirmed backup')
         importStarted=true
@@ -338,10 +351,12 @@ async function main(){
     async preflight(workspaces){
       if(!workspaces.length)return []
       await activate(oa)
-      const {names,instrumentDrawings,unavailablePanes}=await invoke(oa,openAlgoCommand,{action:'ready'})
+      const ready=await invoke(oa,openAlgoCommand,{action:'ready'})
+      const {names,instrumentDrawings,unavailablePanes}=ready
+      if(standardState)await checkStandard(ready)
       if(!unavailablePanes&&workspaces.some(w=>w.panes.some(p=>p.settings?.fyersUnavailableV1)))
         throw Error('OpenAlgo unavailable pane support changed')
-      if(migration&&!instrumentDrawings)throw Error('OpenAlgo workspace support changed')
+      if(migration&&!instrumentDrawings&&!standardState)throw Error('OpenAlgo workspace support changed')
       if(names.length+workspaces.filter(w=>!names.includes(w.name)).length>100)throw Error('Not enough free OpenAlgo workspace slots')
       for(const w of workspaces)if(names.filter(n=>n===w.name).length>1)throw Error('Duplicate workspace names')
       return names
@@ -350,6 +365,14 @@ async function main(){
       if(stopped)throw Error('Stopped by user')
       el('stop').hidden=true
       await activate(oa)
+      if(standardState){
+        if(!preDownloaded)throw Error('Waiting for confirmed source backup')
+        const {saved,revision}=await standardRequest(oa,{kind:'append',nonce:id,...standardState,workspace})
+        submitted++
+        standardState.entries.push([saved.id,saved.name])
+        standardState.revision=revision
+        return {saved,reused:false}
+      }
       let result
       try{
         result=await invoke(oa,openAlgoCommand,{action:'transfer',workspace})
@@ -402,15 +425,22 @@ async function main(){
     const verified={...backup,calendar:csv,saved,verification:result,verifiedAt:new Date().toISOString(),
       run:{id,version:chrome.runtime.getManifest().version,mode:a.verifyOnly?'verification-only':'transfer',submitted}}
     await storeBackup(verified)
-    el('stage').textContent=migration?'Verified '+result.lists.length+' lists, '+saved.length+' layouts and '+result.count+' drawings':result.count?'Verified '+result.count+' drawings':'No drawings found'
+    el('stage').textContent=migration?'Verified '+result.lists.length+' lists, '+(saved.length-(result.views?.length||0))+' layouts and '+result.count+' drawings':result.count?'Verified '+result.count+' drawings':'No drawings found'
     el('detail').textContent=(migration?(backup.raw.drawingScope==='saved'?'Saved charts':'Expanded symbol scan'):backup.raw.watchlist)+' · '+result.anchors+' anchors matched · '+[saved].flat().length+' workspaces · '+submitted+' submitted'
     if(result.unavailable?.length)
       el('detail').textContent+=' · '+result.unavailable.length+' unavailable panes preserved without live data'
+    if(backup.raw.standard){
+      el('detail').textContent+=' · Verified saved data. Opening charts requires working history.'
+      if(result.unavailable.length)el('detail').textContent+=' OpenAlgo may not open layouts with unavailable contracts.'
+      if(result.views?.length)el('detail').textContent+=' Open the '+result.views.length+' extra “Available” views for matched charts.'
+    }
     if(deferred){
       el('stage').textContent='Partial migration · '+result.lists.length+' lists and '+saved.length+' layouts verified'
       el('detail').textContent=deferred+' layouts need unavailable contracts. Original charts retained in backup. '+result.count+' drawings verified in imported layouts.'
     }
     el('counts').textContent=counts(backup)
+    if(backup.raw.standard&&result.unavailable.length)
+      el('counts').textContent+='\nUnavailable contracts in '+[...new Set(result.unavailable.map(x=>saved[x.layout].name))].join(', ')
     try{
       const filename=backupName(verified,deferred?'partial-verified':'verified')
       const {url,bytes}=download(verified,filename,deferred?'Partial migration backup':'Verified backup')

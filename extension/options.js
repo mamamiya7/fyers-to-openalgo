@@ -57,7 +57,10 @@ async function checkDestination(windowId){
       const current=await chrome.tabs.get(tab.id)
       if(current.status==='complete'&&current.url===localURL){
         const result=await inspect(tab,openAlgoCommand,{action:'ready'})
-        if(!result.instrumentDrawings)throw Error('Install the companion frontend update. See the setup guide below.')
+        if(!result.instrumentDrawings){
+          await standardRequest(tab.id,{kind:'check',nonce:crypto.randomUUID(),entries:result.entries})
+          return 'Standard OpenAlgo is ready. Keep Expanded scan off. No frontend changes needed.'
+        }
         return result.unavailablePanes?'Compatible frontend detected.':'Older frontend. Unavailable layouts may be skipped.'
       }
       if(current.status==='complete'&&current.url&&current.url!==localURL&&current.url!=='about:blank')break
@@ -115,6 +118,7 @@ async function load(){
   field('legacy').checked=preferences.legacy===true
   field('list').value=preferences.list||''
   field('mapping').value=JSON.stringify(preferences.overrides||{},null,2)
+  field('views').checked=preferences.availableViews!==false
   field('all').checked=!!preferences.all
   if(field('all').checked||field('legacy').checked||field('expanded').checked)field('advanced').open=true
   calendar=preferences.calendar||''
@@ -143,7 +147,7 @@ field('preferences').onsubmit=async event=>{
     if(file?.size>600000)throw Error('Calendar is too large')
     const csv=field('reset').checked?'':file?await file.text():calendar
     if(csv||file&&!field('reset').checked)core.sessionResolver(csv)
-    await chrome.storage.local.set({preferences:{names,all,expanded:field('expanded').checked,personal,legacy,list,overrides,calendar:csv}})
+    await chrome.storage.local.set({preferences:{names,all,availableViews:field('views').checked,expanded:field('expanded').checked,personal,legacy,list,overrides,calendar:csv}})
     calendar=csv
     field('sessions').value=''
     field('reset').checked=false

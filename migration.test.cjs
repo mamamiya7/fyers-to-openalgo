@@ -268,3 +268,35 @@ test('continue after a submitted workspace without repeating saved panes or dupl
   assert.equal(f.events.includes('apply'),false)
   assert.equal(f.events.includes('write'),false)
 })
+
+test('standard mode preserves original contracts and verifies optional views without more FYERS reads',async()=>{
+  for(const availableViews of [true,false]){
+    const f=fixture(),read=f.api.chart
+    f.api.standard=f.api.unavailablePanes=true
+    f.api.lookup=async()=>null
+    f.api.chart=async job=>{
+      if(job.kind==='layoutCatalog')return {layouts}
+      const response=await read(job)
+      if(job.kind==='open'){
+        if(job.layout.label.endsWith('3m'))response.panes[1][0]='NSE:DEMO24MARFUT'
+        else for(const p of response.panes)p[0]='NSE:DEMO24MARFUT'
+      }
+      return response
+    }
+    const result=await migrateAll(f.api,core,csv,async()=>{},{personal:true,availableViews})
+    assert.equal(result.tasks,6)
+    assert.equal(result.count,5)
+    assert.equal(result.unavailable.length,4)
+    assert.equal(result.saved.length,availableViews?3:2)
+    assert.equal(result.saved[1].panes[1].symbol,'DEMO24MARFUT')
+    assert.equal(result.saved[1].panes[1].settings.fyersUnavailableV1,undefined)
+    if(availableViews){
+      const view=result.saved[2]
+      assert.equal(view.panes.length,2)
+      assert.equal(view.activePaneId,'p0')
+      assert.ok(view.name.endsWith(' · Available'))
+      assert.deepEqual(view.panes,[result.saved[1].panes[0],result.saved[1].panes[2]])
+      assert.equal(result.views.length,1)
+    }
+  }
+})

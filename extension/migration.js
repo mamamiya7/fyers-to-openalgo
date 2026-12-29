@@ -141,7 +141,10 @@ function planMigration(raw,core,csv){
     }
     panes.forEach((p,i)=>{
       other[i].sort(([a],[b])=>a<b?-1:a>b?1:0)
-      p.settings.instrumentDrawingsV1=JSON.stringify(other[i])
+      if(raw.standard){
+        requireMigration(raw.drawingScope==='saved'&&!other[i].length,'Standard mode accepts saved charts only')
+        delete p.settings.fyersUnavailableV1
+      }else p.settings.instrumentDrawingsV1=JSON.stringify(other[i])
     })
     const active=layout.activePane??1
     requireMigration(Number.isInteger(active)&&active>=1&&active<=panes.length,'Invalid active pane')
@@ -155,7 +158,28 @@ function planMigration(raw,core,csv){
     return workspace
   })
   requireMigration(cursor===captures.length,'Unexpected or repeated chart captures')
-  return {workspaces,watchlists,evidence:{tasks:cursor,count,anchors,notes,unavailable}}
+  // A single expired contract can prevent the entire stock grid from opening.
+  // Keep the originals first. Extra views are derived only from these same captures.
+  const views=[]
+  if(raw.standard&&raw.availableViews){
+    const used=new Set(names.map(n=>n.toLowerCase()))
+    for(const [index,w] of workspaces.slice().entries()){
+      const missing=new Set(unavailable.filter(u=>u.layout===index).map(u=>'p'+(u.pane-1)))
+      const panes=w.panes.filter(p=>!missing.has(p.id))
+      if(!missing.size||!panes.length)continue
+      const name=w.name.slice(0,84).trimEnd()+' · Available'
+      requireMigration(!used.has(name.toLowerCase()),'Available view name conflict · '+name)
+      used.add(name.toLowerCase())
+      const activePaneId=missing.has(w.activePaneId)?panes[0].id:w.activePaneId
+      const layout={rows:1,columns:panes.length,rowWeights:[1],columnWeights:panes.map(()=>1),
+        slots:panes.map((p,column)=>({paneId:p.id,row:0,column,rowSpan:1,columnSpan:1}))}
+      const view={...w,id:w.id+'-available',name,activePaneId,layout,panes}
+      requireMigration(new TextEncoder().encode(JSON.stringify(view)).length<5*1024*1024-128,'Available view exceeds file limit')
+      workspaces.push(view)
+      views.push({layout:index,name,panes:panes.map(p=>p.id)})
+    }
+  }
+  return {workspaces,watchlists,evidence:{tasks:cursor,count,anchors,notes,unavailable,...(raw.standard?{views}:{})}}
 }
 function verifyWorkspace(expected,saved,core){
   const equal=(a,b,msg)=>requireMigration(core.stable(a)===core.stable(b),expected.name+' · '+msg)
@@ -170,6 +194,10 @@ function verifyWorkspace(expected,saved,core){
     equal(got.chart.drawings,p.chart.drawings,p.id+' · Displayed drawings differ')
     equal(got.settings?.fyersUnavailableV1??null,p.settings.fyersUnavailableV1??null,'Unavailable ticker changed')
     const other=got.settings?.instrumentDrawingsV1
+    if(p.settings.instrumentDrawingsV1===undefined){
+      requireMigration(other==null||typeof other==='string'&&core.stable(JSON.parse(other))==='[]','Unexpected extra drawing sets')
+      continue
+    }
     requireMigration(typeof other==='string','OpenAlgo discarded instrument drawings')
     equal(JSON.parse(other),JSON.parse(p.settings.instrumentDrawingsV1),p.id+' · Other instrument drawings differ')
   }
@@ -206,12 +234,16 @@ async function migrateAll(api,core,csv,progress,options={}){
     const bySymbol=sourcesFor(lists)
     raw={format:'fyers-migration-v1',capturedAt:new Date().toISOString(),lists,catalog,layouts:[],captures:[],mapping:{}}
     raw.drawingScope=expanded?'expanded':'saved'
+    if(api.standard){
+      raw.standard=true
+      raw.availableViews=options.availableViews!==false
+    }
     // A completed source snapshot can outlive an interrupted destination
     // import. Restrict continuation to the same short-lived, named scope.
     if(!expanded&&personal&&options.names?.length&&api.unavailablePanes&&api.pendingImport){
       const candidate=await api.pendingImport()
       const source=candidate?.raw,age=Date.now()-Date.parse(source?.capturedAt)
-      if(source?.format===raw.format&&source.drawingScope==='saved'&&source.personal&&source.unavailablePanes&&
+      if(source?.format===raw.format&&!!source.standard===!!raw.standard&&source.availableViews===raw.availableViews&&source.drawingScope==='saved'&&source.personal&&source.unavailablePanes&&
         !source.deferred?.length&&!candidate.partial&&!candidate.verification&&candidate.before&&
         Array.isArray(candidate.workspaces)&&candidate.calendar===csv&&age>=0&&age<30*60000&&
         core.stable(source.lists)===core.stable(lists)&&core.stable(source.catalog)===core.stable(catalog)&&
@@ -243,8 +275,8 @@ async function migrateAll(api,core,csv,progress,options={}){
         'FYERS inventory exceeds OpenAlgo list limits')
       requireMigration(catalog.length&&catalog.length<=100,'No saved layouts or more than 100 layouts')
       nativeNames(catalog)
-      if(personal){
-        raw.personal=true
+      if(personal||raw.standard){
+        raw.personal=personal
         raw.unavailablePanes=api.unavailablePanes===true
         raw.unresolved=[]
         raw.deferred=[]
@@ -273,7 +305,7 @@ async function migrateAll(api,core,csv,progress,options={}){
         const layout={...entry,panes,bounds,activePane}
         raw.layouts.push(layout)
         let deferred=false
-        if(personal){
+        if(personal||raw.standard){
           for(const [source] of panes){
             if(!raw.mapping[source]&&!raw.unresolved.includes(source)){
               try{raw.mapping[source]=core.resolveTarget(source,options.overrides)}
@@ -347,7 +379,7 @@ async function migrateAll(api,core,csv,progress,options={}){
   }
   const n=raw.captures.length
   await progress('Resolving exact OpenAlgo instruments',n,n)
-  const all=new Set(personal?[]:[...sourcesFor(raw.lists).keys(),...raw.captures.map(c=>c.symbol)])
+  const all=new Set(personal||raw.standard?[]:[...sourcesFor(raw.lists).keys(),...raw.captures.map(c=>c.symbol)])
   const unresolved=[]
   for(const source of all){
     try{raw.mapping[source]=core.resolveTarget(source,options.overrides)}
@@ -358,7 +390,7 @@ async function migrateAll(api,core,csv,progress,options={}){
       else unresolved.push(source)
     }
   }
-  if(!personal)raw.unresolved=unresolved
+  if(!personal&&!raw.standard)raw.unresolved=unresolved
   if(unresolved.length){
     await api.snapshot({raw,partial:true})
     throw Error('No exact OpenAlgo match for '+unresolved.length+' instruments. See unresolved in backup · '+unresolved.slice(0,3).join(', '))

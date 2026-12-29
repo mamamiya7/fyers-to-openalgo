@@ -4,9 +4,9 @@
 <body><main class="setup">
 <header>FYERS &nbsp; / &nbsp; OPENALGO <span>LOCAL SETUP</span></header>
 <h1>Move your saved charts</h1>
-<p>Choose watchlists once. Each saved layout becomes its own OpenAlgo workspace. The extension checks the saved drawings and downloads two private backups.</p>
+<p>Choose watchlists once. Each saved layout becomes its own OpenAlgo workspace. OpenAlgo may refuse to open layouts with expired contracts or missing history. The extension checks the saved drawings and downloads two private backups.</p>
 <section><h2>1. Check your connections</h2>
-<p>Sign in to <a class="inline" target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:5000/trading">OpenAlgo Trading</a> and <a class="inline" target="_blank" rel="noopener noreferrer" href="https://trade.fyers.in/">FYERS Trader</a> in this window. Leave the Trader watchlist sidebar open. Save edits first.</p>
+<p>No frontend rebuild is needed for saved charts. Sign in to <a class="inline" target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:5000/trading">OpenAlgo Trading</a> and <a class="inline" target="_blank" rel="noopener noreferrer" href="https://trade.fyers.in/">FYERS Trader</a> in this window. Leave the Trader watchlist sidebar open. Save edits first.</p>
 <button type="button" id="check">Check setup &amp; find watchlists</button>
 <p class="hint">This opens Workspaces in a temporary local tab and reads names and counts from the most recent Trader tab. No charts are copied or imported.</p>
 <div id="checks" role="status"><div id="destination"></div><div id="source"></div></div>
@@ -16,6 +16,8 @@
 <section><h2>2. Choose watchlists</h2>
 <p>Select only your own lists. FYERS may include market lists alongside yours. All saved layouts are included separately.</p>
 <div id="picker"></div>
+<label><input type="checkbox" id="views" checked> Add an “Available” view for mixed layouts on standard OpenAlgo</label>
+<p class="hint">Keeps each original layout intact. If a contract is unavailable, the extra workspace contains just the matched panes. No extra FYERS scans.</p>
 <details id="manual"><summary>Enter exact names manually</summary>
 <label for="names">One FYERS name per line</label>
 <textarea id="names" rows="4" spellcheck="false" placeholder="Enter at least one watchlist name"></textarea></details>
@@ -25,7 +27,7 @@
 <p class="hint">Keeps unavailable contracts as inactive panes on compatible builds. With this off, unresolved contracts block import.</p>
 <label><input type="checkbox" id="all"> Include all eligible lists, including future additions</label>
 <label><input type="checkbox" id="expanded"> Expanded scan across every pane and watchlist instrument</label>
-<p class="hint">Only use this to find drawings on other instruments. It can take much longer.</p>
+<p class="hint">Requires the optional per-instrument frontend. Leave off for standard OpenAlgo.</p>
 <label><input type="checkbox" id="legacy"> Legacy single-list drawing collection</label>
 <label for="list">Legacy watchlist name</label>
 <input id="list" maxlength="150" placeholder="Use the selected Trader watchlist" autocomplete="off">
@@ -44,4 +46,4 @@
 <a href="run.html#instructions" class="inline">Run history &amp; backups</a>
 <p id="status" role="status"></p></section>
 </form></main>
-<script src="core.js"></script><script src="fyers.js"></script><script src="openalgo.js"></script><script src="options.js"></script></body></html>
+<script src="core.js"></script><script src="fyers.js"></script><script src="standard.js"></script><script src="openalgo.js"></script><script src="options.js"></script></body></html>
