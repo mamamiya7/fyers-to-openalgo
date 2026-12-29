@@ -157,7 +157,7 @@ async function newPage(url,windowId) {
   try {
     while(Date.now()-start<45000){
       const current=await chrome.tabs.get(tab.id)
-      if(current.status==='complete' && current.url===url)return tab.id
+      if(current.status==='complete' && (current.url===url || (url===tradingURL && isWorkspaceURL(current.url))))return tab.id
       await sleep(350)
     }
     throw Error('Sign in first, then retry '+new URL(url).hostname)
@@ -202,7 +202,7 @@ async function main(){
   }
   let standardState
   let backup,oa,importStarted=false,preferences={},csv,submitted=0
-  const trading='http://127.0.0.1:5000/trading'
+  const trading=tradingURL
   async function selectedList(){
     if(preferences.list)return preferences.list
     const traders=a.trader?[{id:a.trader}]:await chrome.tabs.query({windowId:a.windowId,url:'https://trade.fyers.in/'})

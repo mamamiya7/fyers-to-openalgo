@@ -48,14 +48,14 @@ async function inspect(tab,func,arg){
   if(!r?.result||r.result.failure)throw Error(r?.result?.failure||'The page changed. Check sign-in and retry.')
   return r.result
 }
-const localURL='http://127.0.0.1:5000/trading'
+const localURL=tradingURL
 async function checkDestination(windowId){
   const tab=await chrome.tabs.create({windowId,url:localURL,active:true})
   try{
     const end=Date.now()+30000
     while(Date.now()<end){
       const current=await chrome.tabs.get(tab.id)
-      if(current.status==='complete'&&current.url===localURL){
+      if(current.status==='complete'&&isWorkspaceURL(current.url)){
         const result=await inspect(tab,openAlgoCommand,{action:'ready'})
         if(!result.instrumentDrawings){
           await standardRequest(tab.id,{kind:'check',nonce:crypto.randomUUID(),entries:result.entries})
@@ -63,13 +63,13 @@ async function checkDestination(windowId){
         }
         return result.unavailablePanes?'Compatible frontend detected.':'Older frontend. Unavailable layouts may be skipped.'
       }
-      if(current.status==='complete'&&current.url&&current.url!==localURL&&current.url!=='about:blank')break
+      if(current.status==='complete'&&current.url&&current.url!=='about:blank')break
       await new Promise(resolve=>setTimeout(resolve,350))
     }
     throw Error('Sign in at 127.0.0.1:5000/trading and retry.')
   }finally{
     const current=await chrome.tabs.get(tab.id).catch(()=>null)
-    if(current?.url===localURL)await chrome.tabs.remove(tab.id).catch(()=>{})
+    if(isWorkspaceURL(current?.url))await chrome.tabs.remove(tab.id).catch(()=>{})
   }
 }
 async function checkSource(windowId){

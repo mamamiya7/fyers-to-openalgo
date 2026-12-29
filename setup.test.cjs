@@ -16,7 +16,7 @@ test('install and unconfigured launch open setup without a scan',async()=>{
   await click({url:'https://fyers.in/web/home',id:1})
   assert.equal(opened,2)
 })
-async function setup(compatible=true){
+async function setup(compatible=true,route='/trading'){
   const nodes={},calls=[],local={}
   const make=tag=>({tag,value:'',dataset:{},files:[],children:[],textContent:'',
     append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},
@@ -24,18 +24,25 @@ async function setup(compatible=true){
   for(const [,name] of src('options.html').matchAll(/ id="([^"]+)"/g))nodes[name]=make('element')
   const chrome={runtime:{getURL:p=>p},storage:{session:{get:async()=>({})},local:{get:async()=>local,set:async data=>Object.assign(local,data)}},
     tabs:{getCurrent:async()=>({id:1,windowId:2}),create:async data=>({id:4,...data}),
-      get:async()=>({status:'complete',url:'http://127.0.0.1:5000/trading'}),
+      get:async()=>({status:'complete',url:'http://127.0.0.1:5000'+route}),
       query:async()=>[{id:5,url:'https://trade.fyers.in/'}],remove:async id=>assert.equal(id,4),update:async()=>{}},
     scripting:{executeScript:async({target,args})=>{
       calls.push([target.tabId,args[0].kind||args[0].action])
       return [{result:target.tabId===4?{instrumentDrawings:compatible,unavailablePanes:true}:
         {items:[{name:'Empty',count:0},{name:'Wide',count:251},{name:'- Market',count:1}]}}]
     }}}
-  await vm.runInNewContext(src('standard.js')+'\n;'+src('options.js'),{chrome,crypto,document:{getElementById:id=>nodes[id],createElement:make,createTextNode:s=>s},
+  await vm.runInNewContext(src('openalgo.js')+'\n;'+src('standard.js')+'\n;'+src('options.js'),{chrome,crypto,document:{getElementById:id=>nodes[id],createElement:make,createTextNode:s=>s},
     fetch:async()=>({text:async()=>'date,open,close\n2026-01-01,09:15,15:30'}),fyersCommand(){},openAlgoCommand(){}})
   const save=()=>nodes.preferences.onsubmit({preventDefault(){}})
   return {nodes,calls,local,save}
 }
+test('setup accepts a Charts redirect and refuses other routes before inspecting',async()=>{
+  for(const route of ['/charts','/charts-other','/login']){
+    const {nodes,calls}=await setup(true,route)
+    await nodes.check.onclick()
+    assert.deepEqual(calls.filter(([id])=>id===4),route==='/charts'?[[4,'ready']]:[])
+  }
+})
 test('check only reads names and compatibility, saves an explicit subset including empty lists',async()=>{
   const {nodes:n,calls,local,save}=await setup()
   assert.equal(n.save.disabled,true)

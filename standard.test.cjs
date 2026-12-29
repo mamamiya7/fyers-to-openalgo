@@ -41,6 +41,17 @@ function example(name){
     layout:{rows:1,columns:1,rowWeights:[1],columnWeights:[1],slots:[{paneId:'p0',row:0,column:0,rowSpan:1,columnSpan:1}]},
     sync:{symbol:false,interval:false,crosshair:false,viewport:false}}
 }
+test('standard import survives a redirect to Charts and refuses writes after navigating away',async()=>{
+  const {read,call}=standardFixture()
+  const state=await call({kind:'check',entries:[]})
+  read("location.pathname='/charts'")
+  const first=await call({...state,kind:'append',workspace:example('Morning')})
+  assert.equal(first.saved?.name,'Morning',first.failure)
+  read("location.pathname='/charts-other'")
+  const next=await call({...first,kind:'append',workspace:example('Evening')})
+  assert.match(next.failure,/Local OpenAlgo/)
+  assert.equal(read('writes'),1)
+})
 test('stock repository appends with a revision guard and preserves already saved charts',async()=>{
   const {read,call}=standardFixture()
   const state=await call({kind:'check',entries:[]})

@@ -46,6 +46,13 @@ function fixture(initial=[],hooks={}) {
   }}
 }
 
+test('watchlist checks accept the exact local Charts route only alongside Trading',async()=>{
+  for(const url of ['http://127.0.0.1:5000/charts','http://127.0.0.1:5001/charts','http://127.0.0.1:5000/charts-old']){
+    const f=fixture([],{url})
+    await f.send('preflight')
+    assert.deepEqual(f.calls,url==='http://127.0.0.1:5000/charts'?['GET']:[])
+  }
+})
 test('native list migration snapshots old lists, creates empty and ordered lists, verifies and reuses',async()=>{
   const f=fixture([other])
   assert.deepEqual(await f.send('preflight'),{ok:true,existing:[other],lists:source,missing:['Ideas','Empty']})

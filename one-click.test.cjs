@@ -9,7 +9,7 @@ const {completeDownload}=require('./extension/pipeline')
 
 // Run the actual toolbar listener, progress page and generated browser core.
 // The browser, on-screen FYERS responses and OpenAlgo file controls are simulated.
-async function simulate({lostFocus=false,full=false,standard=false,unsupported=false,size=19,empty=false,changed=false,blocked=false,wrongTime=false,trader=false,sidebars}={}){
+async function simulate({redirect=false,lostFocus=false,full=false,standard=false,unsupported=false,size=19,empty=false,changed=false,blocked=false,wrongTime=false,trader=false,sidebars}={}){
   const list='Quality & Growth',symbols=Array.from({length:size},(_,i)=>'NSE:TEST'+i+'-EQ')
   const layouts=['Swing','Monthly'].map(name=>({name,label:name+' NSE:TEST0-EQ, 5m'}))
   const files=[],events=[],catalog=new Map(),local={preferences:{legacy:!full,all:full}},session={},tabs=new Map(),elements={}
@@ -24,7 +24,7 @@ async function simulate({lostFocus=false,full=false,standard=false,unsupported=f
     action:{onClicked:{addListener:f=>{onClick=f}},setBadgeText:async({text})=>{events.push(text)}},
     windows:{update:async(id,opts)=>{assert.equal(id,1);assert.equal(opts.focused,true);events.push("refocus")}},
     tabs:{
-      create:async data=>{const t={...data,id:++tabId,status:'complete'};tabs.set(t.id,t);return t},
+      create:async data=>{const t={...data,id:++tabId,status:'complete'};if(redirect&&t.url==='http://127.0.0.1:5000/trading')t.url='http://127.0.0.1:5000/charts';tabs.set(t.id,t);return t},
       update:async(id,data)=>Object.assign(tabs.get(id)||{},data),get:async id=>tabs.get(id),
       query:async()=>sidebars?sidebars.map((_,id)=>({id:id+20})):[{id:2}],getCurrent:async()=>tabs.get(session.active.runner),
       remove:async id=>tabs.delete(id),onRemoved:{addListener(){}}
@@ -112,7 +112,7 @@ async function simulate({lostFocus=false,full=false,standard=false,unsupported=f
     throw Error('Unexpected job')
   }}
   const runner=src('run.js')
-  await vm.runInContext([browserCore(),src('pipeline.js'),src('standard.js'),src('migration.js'),runner.slice(0,runner.indexOf('main().catch(')),
+  await vm.runInContext([browserCore(),src('openalgo.js'),src('pipeline.js'),src('standard.js'),src('migration.js'),runner.slice(0,runner.indexOf('main().catch(')),
     'storeBackup=getBackup;main()'].join('\n;\n'),env)
   return {files,events,latest,exportAttempts,autosave,session,status:el('detail').textContent}
 }
@@ -186,6 +186,12 @@ test('a different byte count is not download success',async()=>{
     'blob:test','test.json',2,async()=>{}),/size mismatch/)
 })
 
+test('one click tolerates the Trading to Charts redirect for both migration and fresh readback',async()=>{
+  const r=await simulate({full:true,size:3,redirect:true})
+  assert.equal(r.events.at(-1),'OK',r.status)
+  assert.equal(r.files.length,2)
+  assert.equal(r.files[1].verification.count,3)
+})
 test('full toolbar launch exports source before writes and verifies all native data after reopening',async()=>{
   const r=await simulate({full:true,size:3})
   assert.equal(r.events.at(-1),'OK',r.status)

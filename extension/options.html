@@ -4,9 +4,10 @@
 <body><main class="setup">
 <header>FYERS &nbsp; / &nbsp; OPENALGO <span>LOCAL SETUP</span></header>
 <h1>Move your saved charts</h1>
+<p>First time here? Open Chrome’s puzzle piece menu and pin <strong>FYERS Drawings to OpenAlgo</strong>. Use the <strong>F</strong> button to start after setup.</p>
 <p>Choose watchlists once. Each saved layout becomes its own OpenAlgo workspace. OpenAlgo may refuse to open layouts with expired contracts or missing history. The extension checks the saved drawings and downloads two private backups.</p>
 <section><h2>1. Check your connections</h2>
-<p>No frontend rebuild is needed for saved charts. Sign in to <a class="inline" target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:5000/trading">OpenAlgo Trading</a> and <a class="inline" target="_blank" rel="noopener noreferrer" href="https://trade.fyers.in/">FYERS Trader</a> in this window. Leave the Trader watchlist sidebar open. Save edits first.</p>
+<p>No frontend rebuild is needed for saved charts. Sign in to <a class="inline" target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:5000/trading">OpenAlgo Trading</a> and <a class="inline" target="_blank" rel="noopener noreferrer" href="https://trade.fyers.in/">FYERS Trader</a> in this window. Leave the Trader watchlist sidebar open. If OpenAlgo opens Charts, you’re in the right place. Save edits first.</p>
 <button type="button" id="check">Check setup &amp; find watchlists</button>
 <p class="hint">This opens Workspaces in a temporary local tab and reads names and counts from the most recent Trader tab. No charts are copied or imported.</p>
 <div id="checks" role="status"><div id="destination"></div><div id="source"></div></div>
@@ -17,7 +18,7 @@
 <p>Select only your own lists. FYERS may include market lists alongside yours. All saved layouts are included separately.</p>
 <div id="picker"></div>
 <label><input type="checkbox" id="views" checked> Add an “Available” view for mixed layouts on standard OpenAlgo</label>
-<p class="hint">Keeps each original layout intact. If a contract is unavailable, the extra workspace contains just the matched panes. No extra FYERS scans.</p>
+<p class="hint">Keeps each original layout intact. If a contract is unavailable, the extra workspace contains just the matched panes. Untick this box to keep exactly one workspace per layout.</p>
 <details id="manual"><summary>Enter exact names manually</summary>
 <label for="names">One FYERS name per line</label>
 <textarea id="names" rows="4" spellcheck="false" placeholder="Enter at least one watchlist name"></textarea></details>
@@ -41,7 +42,7 @@
 </details></section>
 <section><h2>3. Save and launch from FYERS</h2>
 <p>Save your settings below. In <a href="https://fyers.in/web/home" class="inline" target="_blank" rel="noopener noreferrer">FYERS Web Home</a>, use dark mode and open <strong>Settings → Charts</strong>. Keep that dialog visible and click the pinned extension once.</p>
-<p class="hint">During capture, keep the chart tab active. The extension replaces the clipboard and temporarily turns off Chart Autosave across FYERS tabs. Save your chart edits first.</p>
+<p class="hint">During capture, keep the chart tab active. The extension replaces the clipboard and temporarily turns off Chart Autosave across FYERS tabs. Save your chart edits first. Allow both downloads and wait for <strong>Verified</strong> and the <strong>OK</strong> badge. Keep both JSON files private.</p>
 <button type="submit" id="save" disabled>Save settings</button>
 <a href="run.html#instructions" class="inline">Run history &amp; backups</a>
 <p id="status" role="status"></p></section>

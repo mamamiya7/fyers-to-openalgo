@@ -1,8 +1,12 @@
 'use strict'
+// OpenAlgo may redirect Trading to Charts before or after the tab finishes loading.
+const tradingURL='http://127.0.0.1:5000/trading'
+const isWorkspaceURL=url=>url===tradingURL||url==='http://127.0.0.1:5000/charts'
+
 // Execute only on the new local trading tab. Import uses the regular workspace file input.
 async function openAlgoCommand({action,workspace}) {
   try {
-  if(location.origin!=='http://127.0.0.1:5000'||location.pathname!=='/trading')throw Error('OpenAlgo trading page required')
+  if(location.origin!=='http://127.0.0.1:5000'||!['/trading','/charts'].includes(location.pathname))throw Error('OpenAlgo trading page required')
   const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms))
   const visible=e=>e?.isConnected && e.getBoundingClientRect().width>0 && e.getAttribute('data-state')!=='closed'
   const matches=select=>[...select.options].filter(e=>e.textContent===workspace?.name)

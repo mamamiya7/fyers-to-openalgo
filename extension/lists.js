@@ -4,7 +4,7 @@
 // Only create complete lists. Never edit existing lists or replay an uncertain POST.
 async function nativeLists(job) {
   try {
-    if(location.origin!=='http://127.0.0.1:5000'||location.pathname!=='/trading')
+    if(location.origin!=='http://127.0.0.1:5000'||!['/trading','/charts'].includes(location.pathname))
       throw Error('Local OpenAlgo trading page required')
     if(!['preflight','apply','verify'].includes(job?.kind))throw Error('Unknown watchlist operation')
 

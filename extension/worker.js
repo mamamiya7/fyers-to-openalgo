@@ -11,7 +11,7 @@ async function launch(tab,fromHistory=false) {
       await chrome.tabs.update(previous.runner,{active:true})
       return {busy:true}
     }
-    const verifyOnly = fromHistory || /^http:\/\/127\.0\.0\.1:5000\/trading\/?(?:[?#]|$)/.test(tab.url)
+    const verifyOnly = fromHistory || /^http:\/\/127\.0\.0\.1:5000\/(?:trading|charts)\/?(?:[?#]|$)/.test(tab.url)
     const trader=!verifyOnly && tab.url==='https://trade.fyers.in/'
     const home=/^https:\/\/fyers\.in\/web\/home(?:[?#]|$)/.test(tab.url)
     const settings=trader?(await chrome.storage.session.get('chartsTab')).chartsTab:tab.id

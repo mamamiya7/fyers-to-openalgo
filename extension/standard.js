@@ -4,7 +4,7 @@
 async function standardCatalog(job){
   let storage
   try{
-    if(location.origin!=='http://127.0.0.1:5000'||location.pathname!=='/trading'||!job.nonce)
+    if(location.origin!=='http://127.0.0.1:5000'||!['/trading','/charts'].includes(location.pathname)||!job.nonce)
       throw Error('Local OpenAlgo Trading required')
     const {WorkspaceRepository,createIndexedDbWorkspaceStorage}=OpenAlgoCharts.workspace
     async function owner(){

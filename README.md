@@ -1,26 +1,49 @@
 # FYERS to OpenAlgo
 
-Move selected watchlists, saved chart layouts and drawings from FYERS Web into local OpenAlgo. Chrome checks the saved result and downloads two private JSON files. No API key or manual copy and paste.
+Move your personal watchlists, saved layouts and chart drawings from FYERS Web to local OpenAlgo. Each watchlist is read once. Each saved layout becomes a workspace, with its drawings on the corresponding chart panes.
 
-**[Download the Chrome ZIP](https://github.com/mamamiya7/fyers-to-openalgo/releases/download/v0.7.0/FYERS-Drawings-OpenAlgo-0.7.0-chrome.zip)** · [OpenAlgo setup](#openalgo-setup) · [Troubleshooting](#troubleshooting)
+**[Download the Chrome extension ZIP · v0.7.1](https://github.com/mamamiya7/fyers-to-openalgo/releases/download/v0.7.1/FYERS-Drawings-OpenAlgo-0.7.1-chrome.zip)** · [Upgrade](#upgrade) · [Troubleshooting](#troubleshooting)
 
-**Works with standard local OpenAlgo.** Install the extension, choose your lists once, then launch with one click from FYERS Settings → Charts. Independent community preview for desktop Chrome. Unaffiliated with FYERS and OpenAlgo.
+Desktop Chrome · Local OpenAlgo at `127.0.0.1:5000` · Independent community preview
+
+**Install once, then migrate with one click.** This is an unpacked Chrome extension. No command line, API key or OpenAlgo rebuild is needed for saved charts.
 
 ## First run
 
-1. Extract the **Chrome ZIP** into a folder you will keep. In Chrome, open `chrome://extensions`, enable **Developer mode**, select **Load unpacked** and choose the folder containing `manifest.json`. Pin the extension. The green GitHub Code download is for development.
-2. In the same Chrome window sign in to [OpenAlgo Trading](http://127.0.0.1:5000/trading) and [FYERS Trader](https://trade.fyers.in/). Use English and normal zoom. Leave the watchlist sidebar visible and close other dialogs in Trader.
-3. Setup opens on installation. To reopen it, right-click the pinned extension and select **Options**. Choose **Check setup & find watchlists**. The check opens Workspaces in a temporary OpenAlgo tab and reads just the watchlist picker in the most recently used Trader tab in this window. Wait for both results.
-4. Select your own lists and click **Save settings**. If FYERS mixes in market lists, leave them unchecked. You can also enter exact names, one per line. All layouts stay in scope. For example, five lists and 38 saved chart panes mean 38 chart captures.
-5. Save any pending edits. In [FYERS Web Home](https://fyers.in/web/home), use dark mode, open **Settings → Charts**, leave the dialog visible and **click the pinned extension once**. Keep the new scan tab active. Allow the downloads if Chrome asks.
+### 1. Install once
 
-> The extension replaces your clipboard and temporarily switches off Chart Autosave across FYERS tabs. Avoid other chart edits and clipboard use during a run. It restores the switch on exit. Check it manually if Chrome crashes or the extension reports SOS. Stop before import to cancel. Keep both JSON files private.
+1. Download the **Chrome extension ZIP** above. Extract it to a folder you will keep.
+2. In Chrome, type `chrome://extensions` in the address bar. Turn on **Developer mode** and click **Load unpacked**.
+3. Choose the extracted folder containing **manifest.json**. If you see another folder inside, open it first.
+4. Click Chrome’s puzzle piece icon and pin **FYERS Drawings to OpenAlgo**. Look for the **F** button.
 
-### What happens after the click?
+### 2. Choose your watchlists once
 
-The extension reads each chosen watchlist once and opens each saved layout to capture the displayed charts. It checks destination capacity and conflicts, confirms the source download, creates missing lists and workspaces, then opens a fresh Trading tab and compares the saved data with the conversion. The final download contains the verification results. **OK** on a full run means both downloads and verification succeeded.
+1. In the same Chrome window, sign in to [OpenAlgo](http://127.0.0.1:5000/trading) and [FYERS Trader](https://trade.fyers.in/). Keep the Trader watchlist sidebar visible and close any pop-ups. Use English and normal zoom.
+2. Open the setup tab that appeared during installation, or right-click **F** and choose **Options**. Click **Check setup & find watchlists**.
+3. Tick your personal lists, leaving broker lists unchecked. Keep **Expanded scan** off. All saved layouts are included automatically. For exactly one workspace per layout, untick **Add an “Available” view**. Click **Save settings**.
 
-The saved-chart workflow has completed a live migration with checkpoint recovery on one account. The new standard workflow has automated tests, an offline replay and a synthetic Chrome storage check. A full live run on an unmodified installation remains untested. Saved data checks cannot guarantee identical appearance or available price history. Try this on a test installation first. Keep your original charts.
+### 3. Migrate with one click
+
+Save any chart edits first. Open [FYERS Web Home](https://fyers.in/web/home) in dark mode, open **Settings → Charts**, and leave that dialog visible. **Click the pinned F once.**
+
+Keep the chart tab active and allow both downloads if Chrome asks. The extension uses and replaces your clipboard and temporarily disables Chart Autosave across FYERS tabs. Avoid copying or editing charts until it finishes. It restores the setting on exit. If Chrome crashes or the badge says **SOS**, check Chart Autosave.
+
+### How to tell it worked
+
+- Look for **Verified** and the **OK** badge. The extension checks saved data in a fresh OpenAlgo tab. **0 submitted** means no new workspaces were submitted. Matching workspaces are reused.
+- Keep both private files in Downloads. **FYERS-migration-source.json** contains the capture before import. **FYERS-migration-verified.json** includes the saved result and verification report. Chrome may add a number to each filename. Never upload these files to GitHub.
+- Refresh OpenAlgo and open **Workspaces** to choose a layout. Watchlists are in the separate **Watchlist** panel. Clicking **F** on OpenAlgo only verifies a previous transfer.
+
+## Upgrade
+
+Keep your backups and finish any running transfer. Extract the new Chrome ZIP and replace the files **inside your existing extension folder**, keeping `manifest.json` at the same level. Open `chrome://extensions`, click **Reload** on the extension, and check your selections in **Options**.
+
+## What changed in v0.7.1
+
+OpenAlgo can redirect **Trading** to **Charts**. Setup, migration and verification now accept both pages on the same local installation. This fixes the “Local OpenAlgo trading page required” error.
+
+The fix completed a live transfer and verification with existing workspaces on an extended installation. Standard OpenAlgo has automated tests, an offline replay and a synthetic Chrome storage check. A live first import on an unmodified installation remains untested. Verification checks saved data. Appearance and price history can still vary.
 
 ## OpenAlgo setup
 
@@ -49,7 +72,15 @@ Standard mode transfers watchlists and the charts saved in each layout. Symbols 
 | PART or inactive charts | Review unavailable symbols and deferred layouts in the backup. Expired contracts may have no candles. |
 | Drawing offset error | Check your exchange session dates. Replace the bundled calendar in Advanced settings if necessary. |
 
-For upgrades, replace files in the same unpacked extension directory, then reload it at `chrome://extensions`. Keep your private backups. Recheck the saved scope after an upgrade.
+## Local OpenAlgo chart addresses
+
+Some installations redirect `/trading` to `/charts` after the toolbar loads.
+The extension accepts either path on `http://127.0.0.1:5000` so the first check
+and the later export use the same browser storage. A toolbar click on an OpenAlgo chart
+starts verification only. See `extension/openalgo.js`, `extension/run.js`,
+`extension/options.js`, `extension/worker.js`, `extension/lists.js` and
+`extension/standard.js`. The injected functions check the address again
+because navigation may occur between commands.
 
 ## First-run selection and safety
 
